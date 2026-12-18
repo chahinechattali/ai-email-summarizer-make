@@ -1,0 +1,1052 @@
+{
+  "name": "Summarize Gmail Emails to Google Sheets",
+  "flow": [
+    {
+      "id": 2,
+      "module": "google-email:triggerWatchNewEmails",
+      "version": 4,
+      "parameters": {
+        "__IMTCONN__": "<YOUR_CONNECTION>",
+        "filterType": "simpleSearch",
+        "format": "full",
+        "folder": "INBOX",
+        "criteria": "all",
+        "markSeen": false,
+        "limit": 10,
+        "hasAttachment": false
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Watch New Emails"
+        },
+        "restore": {
+          "parameters": {
+            "__IMTCONN__": {
+              "label": "Chattali's Gmail connection"
+            },
+            "filterType": {
+              "mode": "chose",
+              "label": "Simple filter",
+              "nested": [
+                {
+                  "name": "folder",
+                  "type": "select",
+                  "label": "Folder",
+                  "default": "INBOX",
+                  "grouped": true,
+                  "options": "rpc://google-email@4/listFolders?labelType=system,category&includeAllFolders=true",
+                  "required": true
+                },
+                {
+                  "name": "labelIds",
+                  "type": "select",
+                  "label": "Label",
+                  "options": "rpc://google-email@4/listFolders?labelType=user"
+                },
+                {
+                  "name": "criteria",
+                  "type": "select",
+                  "label": "Criteria",
+                  "options": [
+                    {
+                      "label": "All messages",
+                      "value": "all",
+                      "default": true
+                    },
+                    {
+                      "label": "Only read messages",
+                      "value": "is:read"
+                    },
+                    {
+                      "label": "Only unread messages",
+                      "value": "is:unread"
+                    }
+                  ],
+                  "required": true
+                },
+                {
+                  "name": "markSeen",
+                  "type": "boolean",
+                  "label": "Mark email message(s) as read when fetched",
+                  "default": false
+                },
+                {
+                  "help": "Maximum number of results to return and work with during one execution cycle. For information about setting limits, see our [Help Center](https://help.make.com/types-of-modules#module-limits).",
+                  "name": "limit",
+                  "type": "uinteger",
+                  "label": "Limit",
+                  "default": 10,
+                  "required": true,
+                  "validate": {
+                    "max": 500
+                  }
+                },
+                {
+                  "help": "Processes only emails sent from a specified email address.",
+                  "name": "from",
+                  "type": "email",
+                  "label": "Sender email address",
+                  "advanced": true
+                },
+                {
+                  "help": "Processes only emails that contain a specified character string in the subject.",
+                  "name": "subject",
+                  "type": "text",
+                  "label": "Subject",
+                  "advanced": true
+                },
+                {
+                  "help": "Processes only emails that contain a specified character string (anywhere).",
+                  "name": "includeWords",
+                  "type": "text",
+                  "label": "Has the words",
+                  "advanced": true
+                },
+                {
+                  "help": "Processes only emails that do not contain a specified character string (anywhere).",
+                  "name": "excludeWords",
+                  "type": "text",
+                  "label": "Doesn't have",
+                  "advanced": true
+                },
+                {
+                  "name": "size",
+                  "spec": [
+                    {
+                      "name": "criteria",
+                      "type": "select",
+                      "label": "Criteria",
+                      "options": [
+                        {
+                          "label": "Greater than",
+                          "value": "larger",
+                          "default": true
+                        },
+                        {
+                          "label": "Less than",
+                          "value": "smaller"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "amount",
+                      "type": "integer",
+                      "label": "Size",
+                      "validate": {
+                        "min": 0
+                      }
+                    },
+                    {
+                      "name": "unit",
+                      "type": "select",
+                      "label": "Size unit",
+                      "options": [
+                        {
+                          "label": "MB (megabytes)",
+                          "value": "M",
+                          "default": true
+                        },
+                        {
+                          "label": "KB (kilobytes)",
+                          "value": "K"
+                        },
+                        {
+                          "label": "Bytes",
+                          "value": "bytes"
+                        }
+                      ]
+                    }
+                  ],
+                  "type": "collection",
+                  "label": "Email size",
+                  "advanced": true
+                },
+                {
+                  "help": "Setting this to `No` will include emails with and without attachments.",
+                  "name": "hasAttachment",
+                  "type": "boolean",
+                  "label": "Only emails with attachments/media",
+                  "default": false,
+                  "advanced": true,
+                  "required": true
+                }
+              ]
+            },
+            "folder": {
+              "mode": "chose",
+              "label": "Inbox"
+            },
+            "criteria": {
+              "mode": "chose",
+              "label": "All messages"
+            },
+            "format": {
+              "mode": "chose",
+              "label": "Full content"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "on": {
+              "change": "reset_epoch"
+            },
+            "name": "__IMTCONN__",
+            "type": "account:google-email",
+            "label": "Connection",
+            "required": true
+          },
+          {
+            "name": "filterType",
+            "type": "select",
+            "label": "Filter type",
+            "required": true,
+            "validate": {
+              "enum": [
+                "simpleSearch",
+                "gmailSearch"
+              ]
+            }
+          },
+          {
+            "name": "folder",
+            "type": "select",
+            "label": "Folder",
+            "default": "INBOX",
+            "grouped": true,
+            "required": true
+          },
+          {
+            "name": "labelIds",
+            "type": "select",
+            "label": "Label"
+          },
+          {
+            "name": "criteria",
+            "type": "select",
+            "label": "Criteria",
+            "required": true,
+            "validate": {
+              "enum": [
+                "all",
+                "is:read",
+                "is:unread"
+              ]
+            }
+          },
+          {
+            "name": "markSeen",
+            "type": "boolean",
+            "label": "Mark email message(s) as read when fetched",
+            "default": false
+          },
+          {
+            "name": "limit",
+            "type": "uinteger",
+            "label": "Limit",
+            "default": 10,
+            "required": true,
+            "validate": {
+              "max": 500
+            }
+          },
+          {
+            "name": "from",
+            "type": "email",
+            "label": "Sender email address",
+            "advanced": true
+          },
+          {
+            "name": "subject",
+            "type": "text",
+            "label": "Subject",
+            "advanced": true
+          },
+          {
+            "name": "includeWords",
+            "type": "text",
+            "label": "Has the words",
+            "advanced": true
+          },
+          {
+            "name": "excludeWords",
+            "type": "text",
+            "label": "Doesn't have",
+            "advanced": true
+          },
+          {
+            "name": "size",
+            "spec": [
+              {
+                "name": "criteria",
+                "type": "select",
+                "label": "Criteria",
+                "validate": {
+                  "enum": [
+                    "larger",
+                    "smaller"
+                  ]
+                }
+              },
+              {
+                "name": "amount",
+                "type": "integer",
+                "label": "Size",
+                "validate": {
+                  "min": 0
+                }
+              },
+              {
+                "name": "unit",
+                "type": "select",
+                "label": "Size unit",
+                "validate": {
+                  "enum": [
+                    "M",
+                    "K",
+                    "bytes"
+                  ]
+                }
+              }
+            ],
+            "type": "collection",
+            "label": "Email size",
+            "advanced": true
+          },
+          {
+            "name": "hasAttachment",
+            "type": "boolean",
+            "label": "Only emails with attachments/media",
+            "default": false,
+            "advanced": true,
+            "required": true
+          },
+          {
+            "name": "format",
+            "type": "select",
+            "label": "Content format",
+            "advanced": true,
+            "required": true,
+            "validate": {
+              "enum": [
+                "full",
+                "raw",
+                "metadata",
+                "minimal"
+              ]
+            }
+          }
+        ],
+        "interface": [
+          {
+            "name": "id",
+            "type": "text",
+            "label": "Message ID"
+          },
+          {
+            "name": "threadId",
+            "type": "text",
+            "label": "Thread ID"
+          },
+          {
+            "name": "internalDate",
+            "type": "date",
+            "label": "Date"
+          },
+          {
+            "name": "subject",
+            "type": "text",
+            "label": "Subject",
+            "condition": true
+          },
+          {
+            "name": "fromName",
+            "type": "text",
+            "label": "From (name)",
+            "condition": true
+          },
+          {
+            "name": "fromEmail",
+            "type": "text",
+            "label": "From (email)",
+            "condition": true
+          },
+          {
+            "name": "to",
+            "spec": {
+              "spec": [
+                {
+                  "name": "name",
+                  "type": "text",
+                  "label": "Name"
+                },
+                {
+                  "name": "email",
+                  "type": "text",
+                  "label": "Email"
+                }
+              ],
+              "type": "collection"
+            },
+            "type": "array",
+            "label": "To",
+            "condition": true
+          },
+          {
+            "name": "cc",
+            "spec": [
+              {
+                "name": "email",
+                "type": "email",
+                "label": "Email"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Name"
+              }
+            ],
+            "type": "array",
+            "label": "CC",
+            "condition": true
+          },
+          {
+            "name": "bcc",
+            "spec": [
+              {
+                "name": "email",
+                "type": "email",
+                "label": "Email"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Name"
+              }
+            ],
+            "type": "array",
+            "label": "BCC",
+            "condition": true
+          },
+          {
+            "name": "snippet",
+            "type": "text",
+            "label": "Snippet"
+          },
+          {
+            "name": "fullTextBody",
+            "type": "text",
+            "label": "Full text body",
+            "condition": true
+          },
+          {
+            "name": "htmlBody",
+            "type": "text",
+            "label": "HTML body",
+            "condition": true
+          },
+          {
+            "name": "hasAttachment",
+            "type": "boolean",
+            "label": "Has attachment",
+            "condition": true
+          },
+          {
+            "name": "hasMedia",
+            "type": "boolean",
+            "label": "Has media",
+            "condition": true
+          },
+          {
+            "name": "sysFolders",
+            "spec": [
+              {
+                "name": "id",
+                "type": "text",
+                "label": "System folder ID"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "System folder name"
+              }
+            ],
+            "type": "array",
+            "label": "System folders"
+          },
+          {
+            "name": "categoryFolders",
+            "spec": [
+              {
+                "name": "id",
+                "type": "text",
+                "label": "Category folder ID"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Category folder name"
+              }
+            ],
+            "type": "array",
+            "label": "Category folders"
+          },
+          {
+            "name": "userLabelFolders",
+            "spec": [
+              {
+                "name": "id",
+                "type": "text",
+                "label": "User label folder ID"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "User label folder name"
+              }
+            ],
+            "type": "array",
+            "label": "User label folders"
+          },
+          {
+            "name": "labelIds",
+            "spec": {
+              "type": "text"
+            },
+            "type": "array",
+            "label": "Message folder IDs"
+          },
+          {
+            "name": "headers",
+            "spec": [
+              {
+                "name": "Delivered-To",
+                "type": "text",
+                "label": "Delivered-To"
+              },
+              {
+                "name": "Received",
+                "type": "text",
+                "label": "Received"
+              },
+              {
+                "name": "Date",
+                "type": "text",
+                "label": "Date (header)"
+              },
+              {
+                "name": "X-Original-Sender",
+                "type": "text"
+              },
+              {
+                "name": "Reply-To",
+                "type": "text"
+              },
+              {
+                "name": "Subject",
+                "type": "text",
+                "label": "Subject"
+              },
+              {
+                "name": "From",
+                "type": "text",
+                "label": "From"
+              },
+              {
+                "name": "To",
+                "type": "text",
+                "label": "To"
+              },
+              {
+                "name": "Message-ID",
+                "type": "text",
+                "label": "Message-ID"
+              },
+              {
+                "name": "In-Reply-To",
+                "type": "text",
+                "label": "In-Reply-To"
+              }
+            ],
+            "type": "collection",
+            "label": "Headers",
+            "condition": true
+          },
+          {
+            "name": "sizeEstimate",
+            "type": "number",
+            "label": "Size estimate"
+          },
+          {
+            "name": "historyId",
+            "type": "text",
+            "label": "History ID"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "openai-gpt-3:askAnything",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "model": "gpt-6-luna",
+        "textPrompt": "Summarize the following email in exactly 2 sentences. Return only the summary, with no heading or bullet points.\n\nSubject: {{2.subject}}\nFrom: {{2.fromEmail}}\n\nEmail body:\n{{2.fullTextBody}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "Summarize Email"
+        },
+        "restore": {
+          "expect": {
+            "model": {
+              "mode": "chose",
+              "label": "GPT-6 Luna"
+            }
+          }
+        },
+        "expect": [
+          {
+            "name": "model",
+            "type": "select",
+            "label": "Model",
+            "mappable": false,
+            "required": true,
+            "validate": {
+              "enum": [
+                "gpt-6-luna",
+                "gpt-6.3-astra",
+                "gpt-6.2-astra",
+                "gpt-6.2-sol",
+                "gpt-6.1-sol",
+                "gpt-6.1-terra",
+                "gpt-6-sol",
+                "gpt-6-astra",
+                "gpt-5.6-sol",
+                "gpt-5.6-terra",
+                "gpt-5.6-luna",
+                "gpt-5.5",
+                "gpt-5.4-nano",
+                "gpt-5.4-mini",
+                "gpt-5.4",
+                "gpt-5.2",
+                "gpt-5.1"
+              ]
+            }
+          },
+          {
+            "name": "textPrompt",
+            "type": "text",
+            "label": "Text prompt",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "module": "google-sheets:addRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "<YOUR_CONNECTION>"
+      },
+      "mapper": {
+        "mode": "fromAll",
+        "spreadsheetId": "<YOUR_SPREADSHEET_ID>",
+        "sheetId": "Feuille 1",
+        "includesHeaders": true,
+        "useColumnHeaders": true,
+        "insertUnformatted": false,
+        "valueInputOption": "USER_ENTERED",
+        "values": {
+          "Subject": "{{2.subject}}",
+          "Sender": "{{2.fromEmail}}",
+          "Date": "{{2.internalDate}}",
+          "Summary": "{{3.result}}"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0,
+          "name": "Add Summary Row"
+        },
+        "restore": {
+          "parameters": {
+            "__IMTCONN__": {
+              "label": "Chattali's Google connection"
+            }
+          },
+          "expect": {
+            "mode": {
+              "mode": "chose",
+              "label": "Select from all",
+              "nested": [
+                {
+                  "rpc": {
+                    "url": "rpc://google-sheets@2/rpcSpreadsheet",
+                    "label": "ID Finder",
+                    "parameters": [
+                      {
+                        "help": "Leave the field empty to display all files. Enter the filename or its part(s).",
+                        "name": "spreadsheetName",
+                        "type": "text",
+                        "label": "Filename Keywords"
+                      },
+                      {
+                        "name": "enableSharedDrives",
+                        "type": "boolean",
+                        "label": "Search in Shared Drives",
+                        "nested": [
+                          {
+                            "help": "Must have **domain administrator** access.\nIf set to `Yes`, all shared drives will be searched for results.",
+                            "name": "useDomainAdminAccess",
+                            "type": "select",
+                            "label": "Use Domain Admin Access",
+                            "options": {
+                              "store": [
+                                {
+                                  "label": "Yes",
+                                  "value": true
+                                },
+                                {
+                                  "label": "No",
+                                  "value": false,
+                                  "default": true
+                                }
+                              ],
+                              "nested": [
+                                {
+                                  "name": "drive",
+                                  "type": "select",
+                                  "label": "Shared Drive",
+                                  "options": "rpc://google-sheets@2/listSharedDrives",
+                                  "required": true
+                                }
+                              ]
+                            },
+                            "mappable": false,
+                            "required": true
+                          }
+                        ],
+                        "default": false,
+                        "required": true
+                      }
+                    ]
+                  },
+                  "help": "Find the Spreadsheet ID by clicking **ID Finder** .\ne.g. 1a1ADVruoa0YztkOpKM6BWXIYO9GWaA",
+                  "name": "spreadsheetId",
+                  "type": "text",
+                  "label": "Spreadsheet ID",
+                  "nested": [
+                    {
+                      "name": "sheetId",
+                      "type": "select",
+                      "label": "Sheet Name",
+                      "options": {
+                        "store": "rpc://google-sheets@2/rpcSheet",
+                        "nested": [
+                          {
+                            "name": "includesHeaders",
+                            "type": "select",
+                            "label": "Table contains headers",
+                            "default": true,
+                            "options": [
+                              {
+                                "label": "Yes",
+                                "value": true,
+                                "nested": [
+                                  {
+                                    "help": "When enabled, column headers are used as IDs. This allows the module to continue working even if new columns are inserted into the table, without needing to remap values.",
+                                    "name": "useColumnHeaders",
+                                    "type": "select",
+                                    "label": "Use column headers as IDs of the columns",
+                                    "nested": [
+                                      "rpc://google-sheets@2/rpcSheetInput"
+                                    ],
+                                    "default": false,
+                                    "options": [
+                                      {
+                                        "label": "Yes",
+                                        "value": true
+                                      },
+                                      {
+                                        "label": "No",
+                                        "value": false
+                                      }
+                                    ],
+                                    "mappable": false,
+                                    "required": true
+                                  }
+                                ]
+                              },
+                              {
+                                "label": "No",
+                                "value": false,
+                                "nested": [
+                                  {
+                                    "help": "Please select the column range you want to work with.",
+                                    "name": "tableFirstRow",
+                                    "type": "select",
+                                    "label": "Column range",
+                                    "options": [
+                                      {
+                                        "label": "A-Z",
+                                        "value": "A1:Z1",
+                                        "nested": "rpc://google-sheets@2/rpcSheetInput"
+                                      },
+                                      {
+                                        "label": "A-BZ",
+                                        "value": "A1:BZ1",
+                                        "nested": "rpc://google-sheets@2/rpcSheetInput"
+                                      },
+                                      {
+                                        "label": "A-CZ",
+                                        "value": "A1:CZ1",
+                                        "nested": "rpc://google-sheets@2/rpcSheetInput"
+                                      },
+                                      {
+                                        "label": "A-DZ",
+                                        "value": "A1:DZ1",
+                                        "nested": "rpc://google-sheets@2/rpcSheetInput"
+                                      },
+                                      {
+                                        "label": "A-MZ",
+                                        "value": "A1:MZ1",
+                                        "nested": "rpc://google-sheets@2/rpcSheetInput"
+                                      },
+                                      {
+                                        "label": "A-ZZ",
+                                        "value": "A1:ZZ1",
+                                        "nested": "rpc://google-sheets@2/rpcSheetInput"
+                                      }
+                                    ],
+                                    "mappable": false,
+                                    "required": true
+                                  }
+                                ]
+                              }
+                            ],
+                            "mappable": false,
+                            "required": true
+                          }
+                        ]
+                      },
+                      "required": true
+                    }
+                  ],
+                  "required": true
+                }
+              ]
+            },
+            "sheetId": {
+              "mode": "chose",
+              "label": "Feuille 1"
+            },
+            "includesHeaders": {
+              "mode": "chose",
+              "label": "Yes",
+              "nested": [
+                {
+                  "help": "When enabled, column headers are used as IDs. This allows the module to continue working even if new columns are inserted into the table, without needing to remap values.",
+                  "name": "useColumnHeaders",
+                  "type": "select",
+                  "label": "Use column headers as IDs of the columns",
+                  "nested": [
+                    "rpc://google-sheets@2/rpcSheetInput"
+                  ],
+                  "default": false,
+                  "options": [
+                    {
+                      "label": "Yes",
+                      "value": true
+                    },
+                    {
+                      "label": "No",
+                      "value": false
+                    }
+                  ],
+                  "mappable": false,
+                  "required": true
+                }
+              ]
+            },
+            "useColumnHeaders": {
+              "mode": "chose",
+              "label": "Yes"
+            },
+            "valueInputOption": {
+              "mode": "chose",
+              "label": "User entered"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "mode",
+            "type": "select",
+            "label": "Search Method",
+            "default": "select",
+            "mappable": false,
+            "required": true,
+            "validate": {
+              "enum": [
+                "select",
+                "fromAll",
+                "map"
+              ]
+            }
+          },
+          {
+            "name": "spreadsheetId",
+            "type": "text",
+            "label": "Spreadsheet ID",
+            "required": true
+          },
+          {
+            "name": "sheetId",
+            "type": "select",
+            "label": "Sheet Name",
+            "required": true
+          },
+          {
+            "name": "includesHeaders",
+            "type": "select",
+            "label": "Table contains headers",
+            "default": true,
+            "mappable": false,
+            "required": true,
+            "validate": {
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "useColumnHeaders",
+            "type": "select",
+            "label": "Use column headers as IDs of the columns",
+            "default": false,
+            "mappable": false,
+            "required": true,
+            "validate": {
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "values",
+            "label": "Values in columns",
+            "type": "collection",
+            "spec": [
+              {
+                "name": "Subject",
+                "label": "Subject (A)",
+                "type": "text"
+              },
+              {
+                "name": "Sender",
+                "label": "Sender (B)",
+                "type": "text"
+              },
+              {
+                "name": "Date",
+                "label": "Date (C)",
+                "type": "text"
+              },
+              {
+                "name": "Summary",
+                "label": "Summary (D)",
+                "type": "text"
+              }
+            ],
+            "metadata": [
+              [
+                [
+                  "Subject",
+                  "Sender",
+                  "Date",
+                  "Summary"
+                ]
+              ]
+            ]
+          },
+          {
+            "name": "insertUnformatted",
+            "type": "boolean",
+            "label": "Unformatted",
+            "default": false,
+            "required": true
+          },
+          {
+            "name": "valueInputOption",
+            "type": "select",
+            "label": "Value input option",
+            "default": "USER_ENTERED",
+            "advanced": true,
+            "editable": true,
+            "required": true,
+            "validate": {
+              "enum": [
+                "USER_ENTERED",
+                "RAW"
+              ]
+            }
+          },
+          {
+            "name": "insertDataOption",
+            "type": "select",
+            "label": "Insert data option",
+            "default": "INSERT_ROWS",
+            "advanced": true,
+            "editable": true,
+            "validate": {
+              "enum": [
+                "INSERT_ROWS",
+                "OVERWRITE"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com",
+    "notes": []
+  }
+}
